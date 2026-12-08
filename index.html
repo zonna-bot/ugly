@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>潦草小人｜動作表情提示詞產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ebe6df; --paper:#f7f3ee; --ink:#38332f; --muted:#6f6760; --line:#d6ccc1;
+  --rose:#d9c4bf; --rose-line:#b08a88; --sage:#c9d0c3; --sage-line:#8f9c8a;
+  --primary:#6b5a57; --primary-ink:#fffaf5; --secondary:#dcd3c8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Serif TC","Source Han Serif TC","PMingLiU","Songti TC",serif;
+  font-size:20px;line-height:1.75}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+header{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px 26px;margin-bottom:20px}
+h1{font-size:30px;line-height:1.4;margin:0 0 8px;font-weight:700}
+.sub{color:var(--muted);font-size:20px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px}
+.out-panel{position:sticky;top:16px}
+h2{font-size:26px;margin:0 0 18px;font-weight:700}
+.field{margin:0 0 28px}
+label,.lab{display:block;font-size:22px;font-weight:700;margin-bottom:10px}
+.count{font-size:18px;color:var(--muted);font-weight:400;margin-left:8px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;max-height:380px;overflow:auto;padding:4px;
+  border:1px solid var(--line);border-radius:16px;background:#fbf8f4}
+.chip{font:inherit;font-size:20px;min-height:54px;padding:8px 18px;border-radius:999px;
+  border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.chip.active{background:var(--rose);border-color:var(--rose-line);font-weight:700}
+.chip.active::before{content:"✓ "}
+.hint{font-size:18px;color:var(--muted);margin-top:8px}
+input,textarea,select{width:100%;font:inherit;font-size:20px;color:var(--ink);background:#fff;
+  border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:58px}
+textarea{min-height:110px;resize:vertical}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+button.actionbtn{flex:1 1 170px;min-height:62px;padding:12px 20px;border:0;border-radius:16px;
+  font:inherit;font-size:22px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.primary{background:var(--primary);color:var(--primary-ink)}
+.secondary{background:var(--secondary);color:var(--ink)}
+.sage{background:var(--sage);color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:4px solid #8a7aa0;outline-offset:2px}
+.output{min-height:320px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;
+  white-space:pre-wrap;font-size:19px;line-height:1.85;overflow-wrap:anywhere;margin-bottom:14px;
+  max-height:60vh;overflow:auto;user-select:text;-webkit-user-select:text}
+.note{background:#efe6e1;border-radius:14px;padding:14px 16px;font-size:18px;color:#5a4f4a;margin-top:16px}
+footer{text-align:center;color:var(--muted);font-size:18px;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;
+  background:#4a403d;color:#fff;font-size:22px;padding:16px 26px;border-radius:16px;z-index:9;
+  pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .out-panel{position:static}
+  .chips{max-height:none;overflow:visible;border:0;background:none;padding:0}
+  body{font-size:20px}
+  h1{font-size:27px}
+  .panel{padding:18px}
+  button.actionbtn{flex:1 1 100%}
+  .output{max-height:none}
+}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head>
+<body>
+<div class="wrap">
+<header><h1>潦草小人｜動作表情提示詞產生器</h1><div class="sub">上傳自己的照片，從 50 種動作、50 種表情與 50 種道具中自由搭配，製作專屬潦草小人。</div></header>
+<div class="layout">
+<section class="panel">
+<h2>① 設定這張小人貼圖</h2>
+<div class="field"><div class="lab">動作姿勢 <span class="count">50 種｜單選</span></div><div class="chips" id="actions"></div></div>
+<div class="field"><div class="lab">表情神態 <span class="count">50 種｜單選</span></div><div class="chips" id="expressions"></div></div>
+<div class="field"><div class="lab">手上道具／小元素 <span class="count">50 種｜可複選</span></div><div class="chips" id="props"></div><div class="hint">可同時選擇多個道具；不需要道具時，請取消所有選取。</div></div>
+<div class="field"><label for="customProp">自訂道具（可不填）</label><input id="customProp" placeholder="例如：老花眼鏡、旅行地圖、生日帽"></div>
+<div class="field"><label for="extra">自訂補充（可不填）</label><textarea id="extra" placeholder="例如：人物看向左上方；腳邊有幾顆小星星。"></textarea></div>
+<div class="field"><label for="ratio">圖片比例</label><select id="ratio">
+<option value="1:1 正方形構圖，適合頭像與貼圖">1:1 正方形</option><option value="3:4 直式構圖">3:4 直式</option><option value="4:3 橫式構圖">4:3 橫式</option><option value="3×3 九宮格，九個格子各自呈現不同動作表情，格線不可見">3×3 九宮格</option><option value="4×4 十六宮格，十六個格子各自呈現不同動作表情，格線不可見">4×4 十六宮格</option>
+</select></div>
+<div class="actions"><button class="actionbtn primary" id="generate">產生提示詞</button><button class="actionbtn sage" id="random">隨機搭配</button><button class="actionbtn secondary" id="reset">重設</button></div>
+</section>
+<section class="panel out-panel" id="outPanel"><h2>② 複製提示詞到 Claude</h2><div class="output" id="output">先選擇動作、表情與道具，再按下「產生提示詞」。</div>
+<div class="actions"><button class="actionbtn primary" id="copy">複製提示詞</button><button class="actionbtn secondary" id="download">下載 TXT</button></div>
+<div class="note">使用方式：每次生成前，請先將自己的原始照片上傳到 Claude，再貼上這裡產生的提示詞。AI 會依照當次照片保留該人物的臉型、五官、髮型、服裝與個人特色；不同學生可以使用各自的照片。<br>如果按「複製」沒有反應，提示詞會自動被選取，請用手指長按文字，再點「拷貝」。</div>
+</section></div>
+<footer>畫風固定，人物依照片而定；每位使用者都能創作自己的潦草小人。</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const actionOptions=[{"label": "盤腿坐", "value": "自然盤腿坐在地上，雙手輕放膝前"}, {"label": "放鬆站立", "value": "自然站立，雙手垂放，肩膀放鬆"}, {"label": "舉手歡呼", "value": "雙手高高舉起，開心歡呼"}, {"label": "抱頭崩潰", "value": "雙手抱住頭，身體縮成一團"}, {"label": "托腮發呆", "value": "一手托腮，另一手自然垂放"}, {"label": "雙手拜託", "value": "雙手合十放在胸前，微微前傾"}, {"label": "抱膝坐", "value": "坐在地上，雙手環抱膝蓋"}, {"label": "趴著沒電", "value": "整個人趴在桌面上，呈現沒電模樣"}, {"label": "揮手打招呼", "value": "一隻手舉起來親切揮手"}, {"label": "雙手插腰", "value": "雙手插腰，身體微微歪向一側"}, {"label": "雙手捧臉", "value": "雙手捧著臉，身體微微向前"}, {"label": "歪斜跌倒", "value": "身體向旁邊歪斜，腳步踉蹌快跌倒"}, {"label": "比愛心", "value": "雙手在胸前比出愛心"}, {"label": "比讚", "value": "一手豎起大拇指，另一手叉腰"}, {"label": "雙手鼓掌", "value": "雙手在胸前拍手鼓掌"}, {"label": "鞠躬致意", "value": "身體向前鞠躬，雙手放在身前"}, {"label": "敬禮", "value": "一手舉到額頭旁俏皮敬禮"}, {"label": "雙手叉腰站", "value": "雙腳微開，雙手叉腰站得神氣"}, {"label": "單腳站立", "value": "單腳微微抬起，雙手張開保持平衡"}, {"label": "小跑步", "value": "身體向前傾，雙手擺動小跑步"}, {"label": "蹦蹦跳跳", "value": "雙腳離地跳起，雙手自然張開"}, {"label": "坐著翹腳", "value": "坐在椅子上，雙腿輕鬆交疊"}, {"label": "側坐揮手", "value": "身體側坐，一手舉起揮手"}, {"label": "跪坐", "value": "雙膝跪坐，雙手自然放在腿上"}, {"label": "雙手抱胸", "value": "雙手交叉抱胸，微微歪頭"}, {"label": "手摸下巴", "value": "一手摸著下巴，像在思考"}, {"label": "雙手攤開", "value": "雙手向兩側攤開，表示無奈"}, {"label": "指向前方", "value": "一隻手伸出，指向前方"}, {"label": "指向自己", "value": "一手指著自己，露出疑問姿勢"}, {"label": "雙手遮臉", "value": "雙手遮住半張臉，害羞躲藏"}, {"label": "捂住嘴巴", "value": "一手摀住嘴巴，像忍住笑"}, {"label": "揉眼睛", "value": "雙手揉揉眼睛，像剛睡醒"}, {"label": "伸懶腰", "value": "雙手往上伸展，身體向後舒展"}, {"label": "打呵欠姿勢", "value": "一手遮嘴，張嘴打呵欠"}, {"label": "抱著自己", "value": "雙手環抱身體，像在取暖"}, {"label": "雙手背後", "value": "雙手藏在背後，身體微微前傾"}, {"label": "手放臉旁", "value": "雙手放在臉頰兩側，期待地看著前方"}, {"label": "坐地耍賴", "value": "坐在地上，雙腿向前伸開耍賴"}, {"label": "躺地休息", "value": "仰躺在地上，雙手自然攤開"}, {"label": "趴地探頭", "value": "趴在地上，抬起頭往前探看"}, {"label": "探頭偷看", "value": "身體躲在一旁，只探出頭和一隻手"}, {"label": "踮腳張望", "value": "踮起腳尖，伸長脖子向遠處張望"}, {"label": "雙手捧物", "value": "雙手小心捧著一件物品"}, {"label": "端著盤子", "value": "雙手平穩端著托盤"}, {"label": "拿手機滑動", "value": "一手拿手機，另一手輕點螢幕"}, {"label": "拿相機拍照", "value": "雙手拿相機對準前方拍照"}, {"label": "撐著雨傘", "value": "一手舉著雨傘，另一手自然擺動"}, {"label": "提著購物袋", "value": "雙手各提一個購物袋"}, {"label": "抱著大物品", "value": "雙手緊緊抱住一件大物品"}, {"label": "坐著看書", "value": "坐姿端正，雙手捧著書閱讀"}];
+const expressionOptions=[{"label": "沒睡醒", "value": "眼睛半睜、眼皮下垂，嘴巴小小一點，呆萌慵懶"}, {"label": "開心大笑", "value": "眼睛瞇成彎線，嘴角大幅上揚"}, {"label": "委屈", "value": "眉毛微皺，嘴巴扁扁，一臉委屈"}, {"label": "打哈欠", "value": "眼睛變成短線，嘴巴張開打哈欠"}, {"label": "驚訝", "value": "眼睛睜大，嘴巴呈小圓形"}, {"label": "生氣", "value": "眉毛下壓，嘴巴抿緊，氣噗噗"}, {"label": "厭世", "value": "眼神疲倦，眼皮下垂，嘴角向下"}, {"label": "哭哭", "value": "眼角掛著幾滴眼淚，嘴角向下"}, {"label": "害羞", "value": "臉頰淡粉紅，微笑並害羞地避開視線"}, {"label": "滿臉問號", "value": "一邊眉毛挑起，嘴角歪斜，滿臉疑惑"}, {"label": "放空", "value": "眼睛閉起，嘴巴微笑，舒服地放空"}, {"label": "努力振作", "value": "眼神堅定，嘴巴抿成一條線"}, {"label": "得意", "value": "單邊嘴角上揚，眼神有點小得意"}, {"label": "調皮眨眼", "value": "一隻眼睛眨起，嘴角俏皮上揚"}, {"label": "尷尬微笑", "value": "嘴角僵硬上揚，額頭冒出小汗滴"}, {"label": "嚇一大跳", "value": "眼睛圓睜，眉毛高高揚起"}, {"label": "快要睡著", "value": "眼睛只剩一條縫，頭微微點下"}, {"label": "幸福微笑", "value": "眼睛彎彎，嘴角溫柔上揚"}, {"label": "溫柔注視", "value": "眼神柔和，嘴角帶著淺淺微笑"}, {"label": "感動落淚", "value": "眼眶含淚，嘴角微微上揚"}, {"label": "忍住眼淚", "value": "眼睛濕潤，嘴唇緊閉，努力不哭"}, {"label": "氣到冒煙", "value": "眉毛倒豎，臉頰鼓起，頭頂像要冒煙"}, {"label": "不敢置信", "value": "眼睛睜大，嘴巴微張，表情愣住"}, {"label": "嫌棄皺眉", "value": "眉頭皺起，嘴角向一側撇開"}, {"label": "一臉無辜", "value": "眼睛圓圓，眉毛微微上揚，嘴巴小小"}, {"label": "認真專注", "value": "眉頭微收，眼睛盯著目標"}, {"label": "恍然大悟", "value": "眼睛一亮，眉毛揚起，露出明白了的表情"}, {"label": "靈機一動", "value": "眼睛發亮，嘴角露出聰明的小微笑"}, {"label": "期待興奮", "value": "眼睛亮亮，嘴角上揚，充滿期待"}, {"label": "緊張冒汗", "value": "眉毛微皺，嘴角僵住，臉旁有汗滴"}, {"label": "害怕發抖", "value": "眼睛睜大，眉毛往上，嘴角顫抖"}, {"label": "心虛偷看", "value": "眼神左右飄移，嘴角不自然"}, {"label": "無奈嘆氣", "value": "眼皮下垂，嘴巴微張，像在嘆氣"}, {"label": "滿足幸福", "value": "眼睛閉起，嘴角滿足地上揚"}, {"label": "驕傲自信", "value": "下巴微抬，眼神自信，露出笑容"}, {"label": "佩服崇拜", "value": "眼睛閃亮，嘴巴微張，滿臉欣賞"}, {"label": "甜甜微笑", "value": "嘴角小幅上揚，眼神溫和親切"}, {"label": "露齒燦笑", "value": "嘴巴張開露出整齊笑容，眼睛彎彎"}, {"label": "嘟嘴撒嬌", "value": "嘴唇微微嘟起，眼神可愛期待"}, {"label": "不耐煩", "value": "眉毛微皺，眼神斜看，嘴角下撇"}, {"label": "困惑歪頭", "value": "頭微微歪斜，眉毛一高一低"}, {"label": "偷笑", "value": "嘴角偷偷上揚，眼睛瞇成細線"}, {"label": "忍笑憋住", "value": "雙唇緊閉，臉頰鼓起，努力忍笑"}, {"label": "吃驚摀嘴", "value": "眼睛睜大，一手摀嘴，滿臉驚訝"}, {"label": "嚴肅認真", "value": "眉毛微收，嘴巴平直，神情沉穩"}, {"label": "疲憊無力", "value": "眼神渙散，嘴角向下，整個人沒精神"}, {"label": "清爽愉快", "value": "眼睛明亮，嘴角自然上揚"}, {"label": "感謝感激", "value": "眼神溫暖，雙眼微彎，露出真誠笑容"}, {"label": "期待落空", "value": "眼神失落，嘴角慢慢垂下"}, {"label": "神秘微笑", "value": "眼睛微瞇，嘴角帶著一點神秘笑意"}];
+const propOptions=[{"label": "咖啡杯", "value": "雙手捧著一杯咖啡"}, {"label": "茶杯", "value": "手上拿著一杯熱茶"}, {"label": "珍珠奶茶", "value": "手拿一杯珍珠奶茶"}, {"label": "保溫瓶", "value": "手拿保溫瓶"}, {"label": "水壺", "value": "手拿透明水壺"}, {"label": "手機", "value": "手上拿著手機"}, {"label": "平板", "value": "手上拿著平板電腦"}, {"label": "筆電", "value": "面前放著筆記型電腦"}, {"label": "相機", "value": "手拿一台相機"}, {"label": "自拍棒", "value": "手拿自拍棒"}, {"label": "書本", "value": "手上捧著一本書"}, {"label": "報紙", "value": "手拿一份報紙"}, {"label": "筆記本", "value": "手拿一本筆記本"}, {"label": "鉛筆", "value": "手拿一支鉛筆"}, {"label": "放大鏡", "value": "手拿一個放大鏡"}, {"label": "鮮花", "value": "手捧一束鮮花"}, {"label": "玫瑰花", "value": "手拿一朵玫瑰花"}, {"label": "小盆栽", "value": "手捧一盆小盆栽"}, {"label": "愛心", "value": "手上捧著一顆愛心"}, {"label": "氣球", "value": "手拿一顆圓氣球"}, {"label": "禮物盒", "value": "手捧一個包裝精美的禮物盒"}, {"label": "蛋糕", "value": "手拿一小塊蛋糕"}, {"label": "甜甜圈", "value": "手拿一個甜甜圈"}, {"label": "冰淇淋", "value": "手拿一支冰淇淋"}, {"label": "餅乾", "value": "手拿一片餅乾"}, {"label": "雨傘", "value": "手上拿著一把雨傘"}, {"label": "扇子", "value": "手拿一把小扇子"}, {"label": "圍巾", "value": "手上拿著一條圍巾"}, {"label": "抱枕", "value": "雙手抱著柔軟抱枕"}, {"label": "小毯子", "value": "身上披著一條小毯子"}, {"label": "購物袋", "value": "手提購物袋"}, {"label": "紙袋", "value": "手拿一個紙袋"}, {"label": "手提包", "value": "手提一個小包包"}, {"label": "行李箱", "value": "手拉一個小行李箱"}, {"label": "鑰匙", "value": "手上拿著一串鑰匙"}, {"label": "眼鏡布", "value": "手拿眼鏡布"}, {"label": "梳子", "value": "手拿一把梳子"}, {"label": "鏡子", "value": "手拿一面小鏡子"}, {"label": "口罩", "value": "手上拿著口罩"}, {"label": "衛生紙", "value": "手拿一張衛生紙"}, {"label": "湯匙", "value": "手拿一支湯匙"}, {"label": "筷子", "value": "手拿一雙筷子"}, {"label": "餐盤", "value": "手上端著餐盤"}, {"label": "便當盒", "value": "手捧一個便當盒"}, {"label": "水果", "value": "手上拿著一顆水果"}, {"label": "小貓玩偶", "value": "手抱一隻小貓玩偶"}, {"label": "兔子玩偶", "value": "手抱一隻兔子玩偶"}, {"label": "小熊玩偶", "value": "手抱一隻小熊玩偶"}, {"label": "星星", "value": "手捧一顆星星裝飾"}, {"label": "小旗子", "value": "手拿一面小旗子"}];
+
+const state={action:actionOptions[0].value,expression:expressionOptions[0].value,props:[]};
+const $=id=>document.getElementById(id);
+const EMPTY="先選擇動作、表情與道具，再按下「產生提示詞」。";
+let toastTimer;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function renderGroup(id,items,key,multi=false){
+ const root=$(id); root.innerHTML="";
+ items.forEach((item,index)=>{
+  const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=item.label;
+  const on=multi?state[key].includes(item.value):state[key]===item.value;
+  if(on) b.classList.add("active");
+  b.setAttribute("aria-pressed",on?"true":"false");
+  b.addEventListener("click",()=>{
+   if(multi){const i=state[key].indexOf(item.value);if(i>=0)state[key].splice(i,1);else state[key].push(item.value);
+    b.classList.toggle("active");b.setAttribute("aria-pressed",b.classList.contains("active"));}
+   else{root.querySelectorAll(".chip").forEach(x=>{x.classList.remove("active");x.setAttribute("aria-pressed","false");});
+    b.classList.add("active");b.setAttribute("aria-pressed","true");state[key]=item.value;}
+  });
+  root.appendChild(b);
+ });
+}
+function renderAll(){renderGroup("actions",actionOptions,"action");renderGroup("expressions",expressionOptions,"expression");renderGroup("props",propOptions,"props",true);}
+function promptText(){
+ const chosenProps=[...state.props]; const custom=document.getElementById("customProp").value.trim(); if(custom)chosenProps.push(custom);
+ const propText=chosenProps.length?chosenProps.join("、"):"不需要額外道具，保持畫面簡單";
+ const extra=document.getElementById("extra").value.trim(); const ratio=document.getElementById("ratio").value;
+ return `請以我本次上傳的個人照片作為唯一人物身份依據，創作一張「潦草簡筆畫 Q 版小人」圖片。
+
+【人物身份設定｜依照每次上傳的照片】
+提取原照片中最具辨識度的髮型、臉型、五官、穿搭和配飾，將人物簡化成大頭小身的 Q 版小人。
+
+保留人物原有的髮型輪廓、髮色及個人特徵，不套用固定的卡通人物模板。
+
+【本張動作姿勢】
+${state.action}。
+
+【本張表情神態】
+${state.expression}。
+
+【手上道具／小元素】
+${propText}。道具要自然地放在手上或角色身旁，不要遮住臉部與主要表情。
+
+${extra?`【額外要求】\n${extra}`:""}
+
+【繪畫風格｜請嚴格遵守】
+極度潦草、笨拙、隨手塗鴉，像不太會畫畫的人用黑色蠟筆在草稿紙上畫出來。線條粗糙、抖動、不規則，有明顯蠟筆顆粒、斷筆、重複描畫與交叉線條；允許線條超出輪廓、色塊填充不均勻、局部留白。頭髮用大面積凌亂深色筆觸塗抹，保留交叉線條與未塗滿空隙。五官極度簡化，不要精緻大眼睛；眼睛可用幾筆粗糙短線表現，鼻子弱化，嘴巴只需一小筆。衣服與身體用簡單歪斜線條概括。以黑色、深灰、白色為主，少量淡粉色與原服裝代表色點綴。
+
+【構圖】
+${ratio}。人物完整呈現並置中，四周自然留白，背景純白或淺灰白。可有少量隨手畫出的裝飾短線，但不要加入任何文字。
+
+【禁止事項】
+不要精緻動漫風、不要日漫大眼睛、不要平滑向量線條、不要工整描邊、不要複雜光影、不要精細髮絲、不要 3D 公仔質感、不要商業插畫感、不要過度美化、不要文字、不要浮水印、不要邊框。
+
+整體要潦草、簡單、鬆弛、呆萌、有趣，像紙上隨手畫出的專屬小人，同時保留本次參考照片中人物的辨識特色，讓人一眼認出是照片中的本人。`;
+}
+
+function hasPrompt(){return $("output").textContent!==EMPTY;}
+function selectOutput(){const r=document.createRange();r.selectNodeContents($("output"));const s=window.getSelection();s.removeAllRanges();s.addRange(r);}
+function legacyCopy(text){
+ const ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+ ta.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px";
+ document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
+ let ok=false;try{ok=document.execCommand("copy");}catch(e){}
+ document.body.removeChild(ta);return ok;
+}
+function showOutput(){
+ $("output").textContent=promptText();
+ if(window.matchMedia("(max-width:960px)").matches)$("outPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("generate").onclick=showOutput;
+$("copy").onclick=async()=>{
+ if(!hasPrompt()){toast("請先按「產生提示詞」");return;}
+ const t=$("output").textContent;
+ try{ if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);toast("已複製提示詞！");return;} }catch(e){}
+ if(legacyCopy(t)){toast("已複製提示詞！");return;}
+ selectOutput();toast("已選取文字，請長按後點「拷貝」");
+};
+$("download").onclick=()=>{
+ if(!hasPrompt()){toast("請先按「產生提示詞」");return;}
+ try{
+  const a=document.createElement("a");const url=URL.createObjectURL(new Blob([$("output").textContent],{type:"text/plain;charset=utf-8"}));
+  a.href=url;a.download="潦草小人圖片提示詞.txt";document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);toast("已嘗試下載；若沒反應，請改按「複製提示詞」");
+ }catch(e){toast("此瀏覽器無法下載，請改按「複製提示詞」");}
+};
+$("random").onclick=()=>{
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ state.action=pick(actionOptions).value;state.expression=pick(expressionOptions).value;state.props=[pick(propOptions).value];
+ renderAll();showOutput();
+};
+$("reset").onclick=()=>{state.action=actionOptions[0].value;state.expression=expressionOptions[0].value;state.props=[];
+ $("customProp").value="";$("extra").value="";$("ratio").selectedIndex=0;renderAll();$("output").textContent=EMPTY;};
+renderAll();
+</script></body></html>
